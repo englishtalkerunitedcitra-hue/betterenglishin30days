@@ -1,4 +1,16 @@
-import { applications, families, lessons } from './lessons.js';
+import { applications, families, lessons as lessonMetadata } from './lessons.js';
+
+import { expanded, resources } from './expanded-material.js';
+
+const lessons = lessonMetadata.map(lesson => ({ ...lesson, material: expanded[lesson.id], questions: expanded[lesson.id].questions }));
+const resourceLabels = {
+  intro: 'Tentang edisi ini', foundations: 'Konsep time dan aspect', applied: 'Academic writing',
+  cases: 'Empat studi kasus', roadmap: 'Rencana belajar empat minggu'
+};
+
+function escapeText(value) {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
 
 const academy = document.querySelector('#academy');
 const storageKey = 'better-english:grammar-academy:v1';
@@ -30,8 +42,11 @@ function record(lesson) {
     visited: entry?.visited === true,
     completed: entry?.completed === true,
     attempts: Number.isSafeInteger(entry?.attempts) && entry.attempts >= 0 ? entry.attempts : 0,
-    best: Number.isInteger(entry?.best) && entry.best >= 0 && entry.best <= lesson.questions.length
-      ? entry.best : 0
+    best: Number.isInteger(entry?.best) && entry.best >= 0 && entry.best <= 5
+      ? entry.best : 0,
+    expandedAttempts: Number.isSafeInteger(entry?.expandedAttempts) && entry.expandedAttempts >= 0 ? entry.expandedAttempts : 0,
+    expandedBest: Number.isInteger(entry?.expandedBest) && entry.expandedBest >= 0 && entry.expandedBest <= lesson.questions.length
+      ? entry.expandedBest : 0
   };
 }
 
@@ -56,6 +71,13 @@ const option = (value, label) => `<option value="${value}">${label}</option>`;
 const status = entry => `
   ${entry.visited ? 'Dikunjungi' : 'Belum dikunjungi'} ·
   ${entry.completed ? 'Ditandai selesai' : 'Belum ditandai selesai'}`;
+
+function bestScores(entry, lesson) {
+  const scores = [];
+  if (entry.expandedAttempts) scores.push(`Skor terbaik ${entry.expandedBest}/${lesson.questions.length}`);
+  if (entry.attempts > entry.expandedAttempts) scores.push(`Kuis sebelumnya ${entry.best}/5`);
+  return scores.length ? ` · ${scores.join(' · ')}` : '';
+}
 
 function renderDirectory() {
   academy.querySelector('.hub-hero .hub-shell').insertAdjacentHTML('beforeend',
@@ -85,6 +107,10 @@ function renderDirectory() {
         </div>
         <p id="result-count" class="academy-muted" role="status"></p>
         <div id="lesson-list"></div>
+      </section>
+      <section class="academy-panel" aria-labelledby="resources">
+        <h2 id="resources">Materi tambahan</h2>
+        ${Object.entries(resourceLabels).map(([key, label]) => `<details><summary>${label}</summary><p class="academy-resource">${escapeText(resources[key])}</p></details>`).join('')}
       </section>
     </div>`);
 
@@ -120,7 +146,7 @@ function renderDirectory() {
           return `<a class="academy-card" href="${lessonUrl(lesson)}">
             <strong lang="en">${lesson.name}</strong>
             <small>${lesson.level} · ${lesson.uses.map(i => applications[i]).join(' · ')}</small>
-            <small>${status(entry)}${entry.attempts ? ` · Skor terbaik ${entry.best}/${lesson.questions.length}` : ''}</small>
+            <small>${status(entry)}${bestScores(entry, lesson)}</small>
           </a>`;
         }).join('')}</div>
       </section>`;
@@ -154,9 +180,9 @@ function renderQuiz(lesson) {
   return lesson.questions.map((question, index) => {
     const name = `answer-${index}`;
     return `<fieldset class="academy-question">
-      <legend>${index + 1}. ${question.prompt}</legend>
+      <legend>${index + 1}. ${escapeText(question.prompt)}</legend>
       ${question.options ? question.options.map(value => `
-        <label class="academy-option"><input type="radio" name="${name}" value="${value}" required><span lang="en">${value}</span></label>`).join('')
+        <label class="academy-option"><input type="radio" name="${name}" value="${escapeText(value)}" required><span lang="en">${escapeText(value)}</span></label>`).join('')
         : `<label for="${name}">Jawaban ${index + 1}</label>
            <input id="${name}" name="${name}" lang="en" required autocomplete="off" spellcheck="false">`}
       <p class="academy-feedback" id="feedback-${index}"></p>
@@ -170,6 +196,7 @@ function normalize(value) {
 
 function renderLesson(lesson) {
   document.title = `${lesson.name} | Grammar Academy`;
+  const { material } = lesson;
   const index = lessons.indexOf(lesson);
   const prev = lessons[index - 1];
   const next = lessons[index + 1];
@@ -187,10 +214,12 @@ function renderLesson(lesson) {
       <section class="academy-panel" aria-labelledby="objective">
         <h2 id="objective">Tujuan belajar</h2>
         <p>${lesson.objective}</p>
+        <p lang="en">${escapeText(material.objective)}</p>
       </section>
       <section class="academy-panel" aria-labelledby="form">
         <h2 id="form">Makna dan pola kalimat</h2>
         <p>${lesson.explanation}</p>
+        <p>${escapeText(material.explanation)}</p>
         <dl class="academy-patterns">
           ${lesson.patterns.map((pattern, i) => `<div><dt>${['Afirmatif', 'Negatif', 'Interogatif'][i]}</dt><dd lang="en">${pattern}</dd></div>`).join('')}
         </dl>
@@ -200,15 +229,25 @@ function renderLesson(lesson) {
         <h2 id="examples">Contoh akademik</h2>
         <ul class="academy-examples" lang="en">${lesson.examples.map(example => `<li>${example}</li>`).join('')}</ul>
         <h3>Bandingkan pola</h3>
-        <p>${lesson.contrast}</p>
+        <p>${escapeText(material.contrast)}</p>
         <h3>Kesalahan umum</h3>
         <p>Keliru <del lang="en">${lesson.mistake[0]}</del><br>
         Perbaikan <strong lang="en">${lesson.mistake[1]}</strong></p>
         <p>${lesson.mistake[2]}</p>
+        <p lang="en">${escapeText(material.correction)}</p>
+      </section>
+      <section class="academy-panel" aria-labelledby="context">
+        <h2 id="context">Grammar dalam konteks</h2>
+        <p class="academy-resource">${escapeText(material.context.replace(/ (Adult life \/ planning:|Academic \/ study context:)/g, '\n$1'))}</p>
+        <h3>Percakapan singkat</h3>
+        <p lang="en" class="academy-resource">${escapeText(material.dialogue.replace(/ B:/g, '\nB:'))}</p>
+        <h3>Latihan singkat</h3>
+        <p lang="en">${escapeText(material.quick)}</p>
+        <details><summary>Lihat jawaban</summary><p lang="en">${escapeText(material.quickAnswer)}</p></details>
       </section>
       <section class="academy-panel" aria-labelledby="practice">
         <h2 id="practice">Kuis latihan</h2>
-        <p>Jawab semua soal lalu pilih Periksa jawaban. Untuk isian, gunakan bentuk lengkap sesuai petunjuk. Huruf besar dan spasi tambahan tidak memengaruhi skor.</p>
+        <p>Kuis ini berisi lima pilihan ganda dan lima isian. Jawab semua soal lalu pilih Periksa jawaban. Untuk isian, gunakan bentuk lengkap sesuai petunjuk. Huruf besar dan spasi tambahan tidak memengaruhi skor.</p>
         <form id="quiz">
           ${renderQuiz(lesson)}
           <div class="hub-actions">
@@ -217,6 +256,16 @@ function renderLesson(lesson) {
           </div>
           <p id="quiz-score" class="academy-score" role="status" tabindex="-1"></p>
         </form>
+      </section>
+      <section class="academy-panel" aria-labelledby="writing">
+        <h2 id="writing">Latihan menulis</h2>
+        <p>Bandingkan tulisanmu dengan contoh respons. Latihan ini tidak masuk skor kuis. Salin draf yang ingin kamu simpan sebelum meninggalkan halaman.</p>
+        ${material.writing.map(({ prompt, sample }, index) => `
+          <div class="academy-writing">
+            <label for="writing-${index}"><span lang="en">${index + 1}. ${escapeText(prompt)}</span></label>
+            <textarea id="writing-${index}" lang="en" rows="3" maxlength="2000"></textarea>
+            <details><summary>Lihat contoh respons</summary><p lang="en">${escapeText(sample)}</p></details>
+          </div>`).join('')}
       </section>
       <section class="academy-panel" aria-labelledby="challenge">
         <h2 id="challenge">Tantangan akademik</h2>
@@ -245,7 +294,7 @@ function renderLesson(lesson) {
   function showProgress() {
     complete.setAttribute('aria-pressed', entry.completed);
     document.querySelector('#lesson-progress').textContent =
-      `${status(entry)} · ${entry.attempts} percobaan · Skor terbaik ${entry.attempts ? `${entry.best}/${lesson.questions.length}` : 'belum ada'}`;
+      `${status(entry)} · ${entry.attempts} percobaan · Skor terbaik ${entry.expandedAttempts ? `${entry.expandedBest}/${lesson.questions.length}` : 'belum ada'}${entry.attempts > entry.expandedAttempts ? ` · Kuis sebelumnya ${entry.best}/5` : ''}`;
   }
 
   complete.addEventListener('click', () => {
@@ -267,10 +316,11 @@ function renderLesson(lesson) {
       answer.lang = 'en';
       answer.textContent = question.answer;
       feedback.className = `academy-feedback ${correct ? 'academy-correct' : 'academy-incorrect'}`;
-      feedback.replaceChildren(correct ? 'Benar. ' : 'Jawaban yang diharapkan: ', answer, ` — ${question.explanation}`);
+      feedback.replaceChildren(correct ? 'Benar. ' : 'Jawaban yang diharapkan: ', answer, ` — ${material.explanation}`);
     });
     entry.attempts += 1;
-    entry.best = Math.max(entry.best, correctCount);
+    entry.expandedAttempts += 1;
+    entry.expandedBest = Math.max(entry.expandedBest, correctCount);
     save();
     showProgress();
     answerInputs.forEach(input => { input.disabled = true; });

@@ -8,8 +8,10 @@ The site is static HTML, CSS, and JavaScript. GitHub Pages serves the root of
 with `python3 -m http.server 8000`, then open `/grammar-academy/`.
 
 - `grammar-academy/lessons.js` defines lesson IDs, families, suggested CEFR levels,
-  application tags, and exercise data. Keep lesson IDs stable for shared links and
-  progress saved in the browser.
+  application tags, and supporting examples. Keep lesson IDs stable for shared
+  links and progress saved in the browser.
+- `grammar-academy/expanded-material.js` contains the supplied expanded guide,
+  with ten graded questions and five self-reviewed writing exercises per lesson.
 - A link such as `grammar-academy/?lesson=present-perfect` loads the shared lesson
   view. Directory URLs can preselect an academic application with
   `?application=4#roadmap` (IELTS).
@@ -17,10 +19,13 @@ with `python3 -m http.server 8000`, then open `/grammar-academy/`.
   and optional final punctuation. The practice level and scores support study
   planning and do not constitute CEFR certification.
 - Academy progress uses the `better-english:grammar-academy:v1` key, with session
-  and in-memory fallback. The reset button only clears Academy progress.
+  and in-memory fallback. Scores from the earlier five-question quizzes are
+  displayed separately from the expanded quiz. The reset button clears Academy
+  progress. Writing drafts stay on the current page.
 - The Study Abroad path currently points to Academy exercises through B2.
   Add approved PDFs and verified workbook purchase details when available.
 
 For a syntax and whitespace check, run
 `node --check grammar-academy/academy.js`,
-`node --check grammar-academy/lessons.js`, and `git diff --check`.
+`node --check grammar-academy/lessons.js`,
+`node --check grammar-academy/expanded-material.js`, and `git diff --check`.

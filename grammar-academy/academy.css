@@ -71,3 +71,16 @@ input:not([type=radio]), select {
 .academy-footer div { display: flex; flex-wrap: wrap; gap: .45rem 1.3rem; }
 .academy-footer span { margin-inline-end: auto; }
 summary { font-weight: 700; cursor: pointer; padding-block: .25rem; }
+.academy-resource { white-space: pre-line; overflow-wrap: anywhere; }
+.academy-writing { margin-block: 1rem; }
+.academy-writing label { display: block; font-weight: 650; }
+.academy-writing textarea {
+  width: 100%;
+  margin-top: .4rem;
+  padding: .55rem .65rem;
+  border: 1px solid #8393aa;
+  border-radius: .35rem;
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
